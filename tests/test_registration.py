@@ -14,7 +14,12 @@ from gospot import InvalidRegistration, parse_registration
         ("9H-VUA", "9H-VUA", "Malta"),
         ("N123AB", "N123AB", "United States"),
         ("n-123ab", "N123AB", "United States"),
+        ("N-123AB", "N123AB", "United States"),
+        ("n 123ab", "N123AB", "United States"),
         ("JA123A", "JA123A", "Japan"),
+        ("JA-123A", "JA123A", "Japan"),
+        ("  HL\t7777  ", "HL7777", "South Korea"),
+        ("HL_7777", "HL7777", "South Korea"),
         ("HL7777", "HL7777", "South Korea"),
         ("ZZ-ABC", "ZZ-ABC", "Unknown"),
     ],
@@ -29,6 +34,28 @@ def test_canonical_form_and_country(text, code, country):
     ["", "   ", "SP-", "-EXE", "S", "SP-E", "SP-TOOLONG", "ZZABC", "SP-EXE!", "N0123", "NABC", "N123456", "HL12", "banana", "FOOBAR"],
 )
 def test_rejects_non_registrations(text):
+    with pytest.raises(InvalidRegistration):
+        parse_registration(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "N--123AB",
+        "-N123AB",
+        "N123AB-",
+        "JA--123A",
+        "HL-7777-",
+        "N1--23AB",
+        "_JA123A",
+        "HL7777_",
+        "n  123ab",
+        "JA- 123A",
+        "HL__7777",
+        "N-123-AB",
+    ],
+)
+def test_rejects_misplaced_separators_in_unhyphenated_registrations(text):
     with pytest.raises(InvalidRegistration):
         parse_registration(text)
 

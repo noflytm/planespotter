@@ -82,7 +82,11 @@ class Registration:
 
 
 def parse_registration(text: str) -> Registration:
-    """Return the canonical registration (e.g. ``SP-EXE``) and its country."""
+    """Return the canonical registration (e.g. ``SP-EXE``) and its country.
+
+    After trimming whitespace, N, JA and HL registrations allow at most one
+    internal separator (hyphen, space, tab or underscore).
+    """
     text = text or ""
     # Check for ASCII before stripping or changing case: str.strip() also removes Unicode
     # whitespace (no-break space, em space) and a few letters (ſ, ı) upper-case into ASCII.
@@ -95,12 +99,19 @@ def parse_registration(text: str) -> Registration:
     had_hyphen = "-" in upper
     compact = re.sub(r"[ \t_-]", "", upper)
 
+    country = None
     if len(compact) <= 6 and _US.fullmatch(compact):
-        return Registration(compact, "United States")
-    if _JAPAN.fullmatch(compact):
-        return Registration(compact, "Japan")
-    if _KOREA.fullmatch(compact):
-        return Registration(compact, "South Korea")
+        country = "United States"
+    elif _JAPAN.fullmatch(compact):
+        country = "Japan"
+    elif _KOREA.fullmatch(compact):
+        country = "South Korea"
+
+    if country is not None:
+        separator_count = len(upper) - len(compact)
+        if separator_count > 1 or not upper[0].isalnum() or not upper[-1].isalnum():
+            raise InvalidRegistration(f"not a valid registration: {text!r}")
+        return Registration(compact, country)
 
     if had_hyphen:
         match = _HYPHENATED.fullmatch(re.sub(r"[ \t_]", "", upper))
